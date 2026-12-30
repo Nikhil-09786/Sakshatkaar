@@ -44,10 +44,10 @@ Asking a language model "how good was this interview, out of 100?" gives a numbe
 ## How it is built
 
 ```mermaid
-flowchart LR
-    B["Browser: React<br/>speech to text, text to speech"] <-->|"login token"| A["API: Node.js, Express"]
-    M[("MongoDB<br/>accounts, transcripts, reports")] <--> A
-    A <-->|"questions and grades"| G["Groq: GPT-OSS 120B<br/>backup: GPT-OSS 20B"]
+flowchart TB
+    B["Browser: React<br/>speech to text, text to speech"] <-->|"answers and reports"| A["API: Node.js, Express"]
+    G["Groq: GPT-OSS 120B<br/>backup: GPT-OSS 20B"] <-->|"questions and grades"| A
+    A <--> M[("MongoDB<br/>accounts, transcripts, reports")]
 ```
 
 | Folder | What is in it |
