@@ -45,10 +45,9 @@ Asking a language model "how good was this interview, out of 100?" gives a numbe
 
 ```mermaid
 flowchart LR
-    B["Browser: React<br/>speech to text, text to speech"] -->|"login token"| A["API: Node.js, Express"]
-    A --> M[("MongoDB<br/>accounts, transcripts, reports")]
-    A -->|"questions and grades"| G["Groq: GPT-OSS 120B"]
-    A -.->|"if that fails"| H["Groq: GPT-OSS 20B"]
+    B["Browser: React<br/>speech to text, text to speech"] <-->|"login token"| A["API: Node.js, Express"]
+    M[("MongoDB<br/>accounts, transcripts, reports")] <--> A
+    A <-->|"questions and grades"| G["Groq: GPT-OSS 120B<br/>backup: GPT-OSS 20B"]
 ```
 
 | Folder | What is in it |
