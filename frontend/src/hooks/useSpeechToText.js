@@ -1,82 +1,89 @@
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const useSpeechToText = () => {
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const MESSAGES = {
+    'not-allowed': 'The browser blocked your microphone. Allow it in the address bar, or type your answer.',
+    'service-not-allowed': 'This browser does not allow voice input. Type your answer instead.',
+    'audio-capture': 'No microphone was found. Connect one, or type your answer.',
+    network: 'Voice input lost its connection. Try again, or type your answer.',
+    aborted: 'Voice input was interrupted, maybe by another tab. Turn it on again, or type your answer.',
+    'language-not-supported': 'This browser cannot understand the accent you chose. Pick another one before your next interview.',
+};
+
+/**
+ * Turns speech into text with the browser's own speech recognition.
+ * `onText` gets each finished phrase. `onSound` runs whenever words are heard, finished or not.
+ */
+export const useSpeechToText = ({ lang, onText, onSound }) => {
     const [isListening, setIsListening] = useState(false);
-    const [transcript, setTranscript] = useState('');
+    const [partial, setPartial] = useState(''); // Words heard but not final yet.
+    const [problem, setProblem] = useState('');
     const recognitionRef = useRef(null);
+    const shouldListen = useRef(false);
 
-    useEffect(() => {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        
-        if (!SpeechRecognition) {
-            console.error("Web Speech API is not supported in this browser environment.");
-            return;
-        }
+    const start = () => {
+        if (!Recognition || shouldListen.current) return;
+        const recognition = new Recognition();
+        recognition.lang = lang;
+        recognition.continuous = true;
+        recognition.interimResults = true;
 
-        recognitionRef.current = new SpeechRecognition();
-        recognitionRef.current.continuous = true;
-        recognitionRef.current.interimResults = true;
-        recognitionRef.current.lang = 'en-US';
-
-        recognitionRef.current.onresult = (event) => {
-            let interimTranscript = '';
-            let finalTranscript = '';
-
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
+        let previous = '';
+        recognition.onresult = (event) => {
+            let finished = '';
+            let unfinished = '';
+            for (let i = event.resultIndex; i < event.results.length; i += 1) {
+                const phrase = event.results[i][0].transcript.trim();
                 if (event.results[i].isFinal) {
-                    finalTranscript += event.results[i][0].transcript;
+                    // Chrome on Android can repeat everything said so far in each result. Keep only the new words.
+                    const isRepeat = previous && phrase.toLowerCase().startsWith(previous.toLowerCase());
+                    finished += ` ${isRepeat ? phrase.slice(previous.length).trim() : phrase}`;
+                    previous = phrase;
                 } else {
-                    interimTranscript += event.results[i][0].transcript;
+                    unfinished += ` ${phrase}`;
                 }
             }
-            
-            if (finalTranscript) {
-                setTranscript((prev) => prev + (prev ? ' ' : '') + finalTranscript);
-            }
+            setPartial(unfinished.trim());
+            onSound();
+            if (finished.trim()) onText(finished.trim());
+        };
+        recognition.onerror = ({ error }) => {
+            // Silence and our own cancel() are normal. onend deals with both.
+            if (error === 'no-speech' || !shouldListen.current) return;
+            shouldListen.current = false;
+            setProblem(MESSAGES[error] || 'Voice input stopped working. Type your answer instead.');
+        };
+        // The browser stops by itself after a silence, so start again until the user turns it off.
+        recognition.onend = () => {
+            setPartial('');
+            if (shouldListen.current) recognition.start();
+            else setIsListening(false);
         };
 
-        recognitionRef.current.onerror = (event) => {
-            console.error('Speech recognition exception:', event.error);
-            setIsListening(false);
-        };
+        recognitionRef.current = recognition;
+        shouldListen.current = true;
+        setProblem('');
+        setIsListening(true);
+        recognition.start();
+    };
 
-        recognitionRef.current.onend = () => {
-            setIsListening(false);
-        };
+    /** Stops listening but still delivers the last words. */
+    const stop = () => {
+        shouldListen.current = false;
+        recognitionRef.current?.stop();
+    };
 
-        return () => {
-            if (recognitionRef.current) {
-                recognitionRef.current.stop();
-            }
-        };
+    /** Stops at once. Nothing more is delivered. */
+    const cancel = useCallback(() => {
+        shouldListen.current = false;
+        if (recognitionRef.current) {
+            recognitionRef.current.onresult = null;
+            recognitionRef.current.abort();
+        }
     }, []);
 
-    const startListening = () => {
-        setIsListening(true);
-        if (recognitionRef.current) {
-            try {
-                recognitionRef.current.start();
-            } catch (error) {
-                console.error("Microphone initialization blocked:", error);
-            }
-        }
-    };
+    useEffect(() => cancel, [cancel]);
 
-    const stopListening = () => {
-        setIsListening(false);
-        if (recognitionRef.current) recognitionRef.current.stop();
-    };
-
-    const resetTranscript = () => {
-        setTranscript('');
-    };
-
-    return {
-        isListening,
-        transcript,
-        startListening,
-        stopListening,
-        setTranscript,
-        resetTranscript
-    };
+    return { isSupported: Boolean(Recognition), isListening, partial, problem, start, stop, cancel };
 };

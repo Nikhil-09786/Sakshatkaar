@@ -1,0 +1,149 @@
+{
+  "topic": "Python & Machine Learning",
+  "level": "Intermediate",
+  "minutes": 10,
+  "evaluation": {
+    "hireabilityIndex": 64,
+    "feedback": "You explain your own project well and back it with numbers. Your answers get thinner when a question moves away from what you built, and your comparison of boosting with random forests missed the main point.",
+    "strengths": [
+      "Giving numbers from your own project",
+      "Choosing a metric that fits the data",
+      "Clear, short definitions"
+    ],
+    "focusAreas": [
+      "How gradient boosting builds its trees",
+      "Choosing a threshold from the cost of each mistake",
+      "Which models need scaled features"
+    ],
+    "criteria": {
+      "accuracy": 67,
+      "depth": 54,
+      "relevance": 83,
+      "clarity": 75,
+      "evidence": 42
+    },
+    "metrics": {
+      "strongestAnswer": 96,
+      "weakestAnswer": 11,
+      "spread": 31,
+      "momentum": -38,
+      "questionsAnswered": 6,
+      "dontKnowAnswers": 1,
+      "totalWords": 283,
+      "averageWords": 47,
+      "longestAnswerWords": 79,
+      "shortestAnswerWords": 9,
+      "talkShare": 77,
+      "speakingPace": 130,
+      "averageThinkingSeconds": 4.7,
+      "longestThinkingSeconds": 9.4,
+      "fillersPer100": 0.4,
+      "hedgesPer100": 1.1,
+      "repeatedWords": 0,
+      "vocabularyVariety": 78,
+      "reasoningPer100": 1.1,
+      "examplePhrases": 3,
+      "numbersUsed": 15,
+      "ownershipShare": 100,
+      "quotesVerified": 100
+    },
+    "answers": [
+      {
+        "question": "Tell me about a model you trained, and how you knew it was good enough.",
+        "answer": "In my project I trained a logistic regression to catch spam in text messages. Only about 13 percent of the messages were spam, so accuracy was useless because a model that always says \"not spam\" gets 87 percent. I used recall and F1 on the spam class instead, and I kept a test set from later months so that the model could not just memorise old messages. Recall went from 71 to 89 percent after I added class weights.",
+        "score": 96,
+        "quote": "accuracy was useless because a model that always says \"not spam\" gets 87 percent",
+        "scores": {
+          "accuracy": 4,
+          "depth": 4,
+          "relevance": 4,
+          "clarity": 3,
+          "evidence": 4
+        },
+        "good": "You named the right metric, said why accuracy misleads here, and gave numbers.",
+        "improve": "Say what it cost you. Raising recall usually lowers precision, and you left that out.",
+        "betterAnswer": "Tell the same story, then add: \"Precision fell from 94 to 88 percent, so I raised the threshold until almost no real message was lost.\""
+      },
+      {
+        "question": "Raising recall usually costs you precision. How did you decide where to put the threshold?",
+        "answer": "I think I kept the default threshold of 0.5 at first. Then I basically tried a few values like 0.3 and 0.4, and took the one which gave the best F1 on the validation data.",
+        "score": 70,
+        "quote": "took the one which gave the best F1 on the validation data",
+        "scores": {
+          "accuracy": 3,
+          "depth": 2,
+          "relevance": 4,
+          "clarity": 3,
+          "evidence": 2
+        },
+        "good": "You tuned on validation data and kept the test set untouched.",
+        "improve": "F1 treats both mistakes as equally bad. Say which one hurts this product more, and choose the threshold from that.",
+        "betterAnswer": "I plotted precision against recall on validation data. Losing a real message is worse than seeing one spam, so I required 99 percent precision and took the threshold with the highest recall."
+      },
+      {
+        "question": "What is overfitting, and how would you notice it in your training curves?",
+        "answer": "Overfitting is when the model learns the training data too closely, including the noise, so it does badly on new data. In the curves, the training loss keeps going down but the validation loss stops and then starts going up. When I see that, I stop the training early or add regularisation.",
+        "score": 84,
+        "quote": "training loss keeps going down but the validation loss stops and then starts going up",
+        "scores": {
+          "accuracy": 4,
+          "depth": 3,
+          "relevance": 4,
+          "clarity": 4,
+          "evidence": 1
+        },
+        "good": "Your definition was clear, and you described the exact pattern in the curves.",
+        "improve": "Add one time you saw this yourself and what you changed.",
+        "betterAnswer": "Give the definition and the pattern as you did, then: \"My decision tree reached 99 percent on training data and 81 on validation. Limiting its depth to 6 brought them within 3 points.\""
+      },
+      {
+        "question": "How is gradient boosting different from a random forest?",
+        "answer": "Both use many decision trees. In a random forest the trees are trained on random samples and they vote. Gradient boosting is also like that, but I think it uses bigger trees, so it is more accurate, and maybe it is also faster.",
+        "score": 36,
+        "quote": "it uses bigger trees, so it is more accurate, and maybe it is also faster",
+        "scores": {
+          "accuracy": 1,
+          "depth": 1,
+          "relevance": 3,
+          "clarity": 3,
+          "evidence": 0
+        },
+        "good": "Your description of random forests was correct.",
+        "improve": "The main difference is missing. Boosting builds trees one after another, and each new tree corrects the errors of the ones before it.",
+        "betterAnswer": "A random forest trains its trees independently and averages them, which mainly reduces variance. Boosting trains small trees in sequence, each one fitting the error that is left, which mainly reduces bias. It often scores higher but needs more careful tuning."
+      },
+      {
+        "question": "Suppose your spam filter works well in testing but gets worse after a month in use. What would you check first?",
+        "answer": "First I would check if the messages themselves have changed, because people write spam in new ways and the model has only seen old messages. I would compare the new messages with the training data, and also check if something broke in the pipeline, for example if a field is coming in empty. Then I would label some new messages and retrain.",
+        "score": 88,
+        "quote": "people write spam in new ways and the model has only seen old messages",
+        "scores": {
+          "accuracy": 4,
+          "depth": 3,
+          "relevance": 4,
+          "clarity": 3,
+          "evidence": 3
+        },
+        "good": "You separated a change in the data from a bug in the pipeline, which is the right first split.",
+        "improve": "Say how you would measure the change, and what would warn you before users complain.",
+        "betterAnswer": "I would rule out a pipeline bug first by looking for empty or shifted fields. Then I would compare word counts and model scores with the training month, label a few hundred recent messages, and retrain if precision had really dropped."
+      },
+      {
+        "question": "Why do we scale features, and which models don't need it?",
+        "answer": "I don't know which models don't need it, sorry.",
+        "score": 11,
+        "quote": "I don't know which models don't need it",
+        "scores": {
+          "accuracy": 0,
+          "depth": 0,
+          "relevance": 1,
+          "clarity": 2,
+          "evidence": 0
+        },
+        "good": "You were honest and did not make something up.",
+        "improve": "Answer the half you know. Explain why scaling helps first, then say which part you are unsure of.",
+        "betterAnswer": "Scaling puts features on a similar range, so that one large feature does not dominate distance-based models such as k-nearest neighbours, or models trained with gradient descent. Tree-based models don't need it, because they split on one feature at a time."
+      }
+    ]
+  }
+}

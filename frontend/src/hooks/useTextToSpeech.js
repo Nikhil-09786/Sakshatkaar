@@ -1,33 +1,40 @@
-// frontend/src/hooks/useTextToSpeech.js
-import { useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-export const useTextToSpeech = () => {
-    const synthRef = useRef(window.speechSynthesis);
+const synth = window.speechSynthesis;
 
-    const speak = useCallback((text) => {
-        if (!synthRef.current) {
-            console.error("Speech Synthesis API is not supported in this browser environment.");
+/** Reads text aloud. `onDone` runs when the reading finishes, but not if it is interrupted. */
+export const useTextToSpeech = (lang) => {
+    const latest = useRef(0);
+
+    const stop = useCallback(() => {
+        latest.current += 1;
+        synth?.cancel();
+    }, []);
+
+    const speak = useCallback((text, onDone) => {
+        stop();
+        if (!synth) {
+            onDone?.();
             return;
         }
+        const id = latest.current;
+        const voices = synth.getVoices();
+        const voice = voices.find((v) => v.lang.replace('_', '-') === lang) || voices.find((v) => v.lang.startsWith('en'));
 
-        // Terminate any active audio streams before initiating a new payload
-        synthRef.current.cancel();
+        // Chrome can go silent in the middle of a long text, so each sentence is read separately.
+        const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+        sentences.forEach((sentence, i) => {
+            const utterance = new SpeechSynthesisUtterance(sentence.trim());
+            utterance.lang = lang;
+            if (voice) utterance.voice = voice;
+            if (i === sentences.length - 1) {
+                utterance.onend = () => { if (id === latest.current) onDone?.(); };
+            }
+            synth.speak(utterance);
+        });
+    }, [lang, stop]);
 
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1.0; 
-        utterance.pitch = 1.0;
-        
-        // Optimize for a professional English voice if available in the client OS
-        const voices = synthRef.current.getVoices();
-        const preferredVoice = voices.find(voice => voice.lang.includes('en-US') || voice.lang.includes('en-GB'));
-        if (preferredVoice) utterance.voice = preferredVoice;
+    useEffect(() => stop, [stop]);
 
-        synthRef.current.speak(utterance);
-    }, []);
-
-    const stopSpeaking = useCallback(() => {
-        if (synthRef.current) synthRef.current.cancel();
-    }, []);
-
-    return { speak, stopSpeaking };
+    return { speak, stop };
 };

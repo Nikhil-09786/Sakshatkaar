@@ -1,120 +1,92 @@
-// src/pages/InterviewSetup.jsx
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axiosClient from '../api/axiosClient';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import axiosClient, { getErrorMessage } from '../api/axiosClient';
+import Notice from '../components/Notice';
+import { DURATIONS, LEVELS, TOPICS } from '../lib/options';
+import { clearDraft } from '../lib/storage';
+
+const OTHER = 'other';
 
 export default function InterviewSetup() {
-    const [topic, setTopic] = useState('MERN Stack');
+    const [choice, setChoice] = useState('MERN Stack');
+    const [customTopic, setCustomTopic] = useState('');
     const [difficulty, setDifficulty] = useState('Intermediate');
-    const [duration, setDuration] = useState(15);
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [error, setError] = useState(null);
+    const [duration, setDuration] = useState(10);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    const initializeSession = async (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        setIsGenerating(true);
-        setError(null);
-
+        setIsLoading(true);
+        setError('');
+        const topic = choice === OTHER ? customTopic.trim() : choice;
         try {
-            const response = await axiosClient.post('/generate-question', { topic, difficulty });
-            navigate('/interview', { 
-                state: { 
-                    questionPrompt: response.data.question,
-                    topic,
-                    difficulty,
-                    duration: parseInt(duration)
-                } 
+            const { data } = await axiosClient.post('/generate-question', { topic, difficulty });
+            clearDraft();
+            navigate('/interview', {
+                state: {
+                    interview: {
+                        id: Date.now(), topic, difficulty, duration, question: data.question, maxQuestions: DURATIONS[duration].maxQuestions,
+                    },
+                },
             });
         } catch (err) {
-            setError("Pipeline failure: Unable to provision interview prompt.");
-            setIsGenerating(false);
+            setError(getErrorMessage(err));
+            setIsLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col items-center pt-20 px-4 font-sans text-slate-800">
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-                <div className="bg-slate-900 px-6 py-5 border-b border-slate-800 flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-white flex items-center">
-                        <svg className="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                        Configure Parameters
-                    </h2>
-                    <button onClick={() => navigate('/dashboard')} className="text-slate-400 hover:text-white text-sm transition-colors">Cancel</button>
+        <main className="min-h-dvh bg-slate-50 px-4 py-10 text-slate-800 sm:py-16">
+            <form onSubmit={handleSubmit} className="mx-auto max-w-lg space-y-7">
+                <div>
+                    <Link to="/dashboard" className="text-sm font-semibold text-blue-700 hover:underline">Back to your interviews</Link>
+                    <h1 className="mt-3 text-3xl font-bold text-slate-900">Set up your interview</h1>
                 </div>
-                
-                <div className="p-8">
-                    {error && (
-                        <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-100 text-red-600 text-sm flex items-start">
-                            <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            <span>{error}</span>
-                        </div>
-                    )}
 
-                    <form onSubmit={initializeSession} className="space-y-6">
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-2">Technical Domain</label>
-                            <div className="relative">
-                                <select value={topic} onChange={(e) => setTopic(e.target.value)} className="w-full appearance-none px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors font-medium text-slate-800 outline-none cursor-pointer">
-                                    <option value="MERN Stack">MERN Stack</option>
-                                    <option value="Data Structures & Algorithms">Data Structures & Algorithms</option>
-                                    <option value="Python & Machine Learning">Python & Machine Learning</option>
-                                    <option value="System Design">System Design</option>
-                                </select>
-                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
-                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-                                </div>
-                            </div>
-                        </div>
+                <label className="block">
+                    <span className="mb-2 block font-semibold">Topic</span>
+                    <select value={choice} onChange={(e) => setChoice(e.target.value)} className="field">
+                        {Object.entries(TOPICS).map(([group, topics]) => (
+                            <optgroup key={group} label={group}>
+                                {topics.map((topic) => <option key={topic}>{topic}</option>)}
+                            </optgroup>
+                        ))}
+                        <option value={OTHER}>Something else…</option>
+                    </select>
+                </label>
+                {choice === OTHER && (
+                    <label className="block">
+                        <span className="mb-2 block font-semibold">Your topic</span>
+                        <input value={customTopic} onChange={(e) => setCustomTopic(e.target.value)} required minLength={2} maxLength={80} placeholder="For example, Signal integrity" className="field" />
+                    </label>
+                )}
 
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-2">Target Difficulty</label>
-                            <div className="grid grid-cols-3 gap-3">
-                                {['Entry-Level', 'Intermediate', 'Senior'].map((level) => (
-                                    <button 
-                                        type="button"
-                                        key={level}
-                                        onClick={() => setDifficulty(level)}
-                                        className={`px-3 py-3 rounded-xl border text-sm font-medium transition-all ${difficulty === level ? 'bg-blue-50 border-blue-600 text-blue-700 ring-1 ring-blue-600' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
-                                    >
-                                        {level.replace('-Level', '')}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                <fieldset>
+                    <legend className="mb-2 font-semibold">Level</legend>
+                    <div className="grid grid-cols-3 gap-3">
+                        {Object.entries(LEVELS).map(([value, label]) => (
+                            <label key={value} className="cursor-pointer rounded-lg border border-slate-300 bg-white py-3 text-center has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:font-semibold has-[:checked]:text-blue-800 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-500">
+                                <input type="radio" name="level" value={value} checked={difficulty === value} onChange={() => setDifficulty(value)} className="sr-only" />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
 
-                        <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-2">Session Duration</label>
-                            <div className="relative">
-                                <select value={duration} onChange={(e) => setDuration(e.target.value)} className="w-full appearance-none px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors font-medium text-slate-800 outline-none cursor-pointer">
-                                    <option value="5">5 Minutes (Rapid Screen)</option>
-                                    <option value="10">10 Minutes (Standard)</option>
-                                    <option value="15">15 Minutes (Extended)</option>
-                                </select>
-                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
-                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-                                </div>
-                            </div>
-                        </div>
+                <label className="block">
+                    <span className="mb-2 block font-semibold">Length</span>
+                    <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="field">
+                        {Object.entries(DURATIONS).map(([minutes, { label }]) => <option key={minutes} value={minutes}>{label}</option>)}
+                    </select>
+                </label>
 
-                        <div className="pt-4 border-t border-slate-100">
-                            <button type="submit" disabled={isGenerating} className={`w-full flex items-center justify-center py-3.5 px-4 rounded-xl text-white font-bold shadow-lg transition-all ${isGenerating ? 'bg-emerald-400 cursor-not-allowed' : 'bg-emerald-500 hover:bg-emerald-600 hover:shadow-emerald-200'}`}>
-                                {isGenerating ? (
-                                    <>
-                                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                        Synthesizing Instance...
-                                    </>
-                                ) : (
-                                    <>
-                                        Deploy Instance
-                                        <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+                {error && <Notice>{error}</Notice>}
+                <button type="submit" disabled={isLoading} className="btn-primary w-full py-3.5 text-base">
+                    {isLoading ? 'Preparing your first question…' : 'Continue'}
+                </button>
+            </form>
+        </main>
     );
 }

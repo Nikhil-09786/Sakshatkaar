@@ -1,50 +1,27 @@
-// src/App.jsx
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import AuthPage from './pages/AuthPage';
-import InterviewRoom from './pages/InterviewRoom';
 import Dashboard from './pages/Dashboard';
+import InterviewRoom from './pages/InterviewRoom';
 import InterviewSetup from './pages/InterviewSetup';
+import Report from './pages/Report';
+import SampleReport from './pages/SampleReport';
 
-const ProtectedRoute = ({ children }) => {
-  const isAuthenticated = localStorage.getItem('token');
-  return isAuthenticated ? children : <Navigate to="/" replace />;
-};
+const LoggedInOnly = () => (localStorage.getItem('token') ? <Outlet /> : <Navigate to="/" replace />);
 
-function App() {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<AuthPage />} />
-        
-        <Route 
-          path="/dashboard" 
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          } 
-        />
-
-        <Route 
-          path="/interview" 
-          element={
-            <ProtectedRoute>
-              <InterviewRoom />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/setup" 
-          element={
-            <ProtectedRoute>
-              <InterviewSetup />
-            </ProtectedRoute>
-          } 
-        />
-      </Routes>
-    </Router>
-  );
+export default function App() {
+    return (
+        <Router>
+            <Routes>
+                <Route path="/" element={<AuthPage />} />
+                <Route path="/sample" element={<SampleReport />} />
+                <Route element={<LoggedInOnly />}>
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/setup" element={<InterviewSetup />} />
+                    <Route path="/interview" element={<InterviewRoom />} />
+                    <Route path="/report/:id" element={<Report />} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </Router>
+    );
 }
-
-export default App;
